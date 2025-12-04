@@ -1,0 +1,30 @@
+- hosts: all
+  become: true
+  vars_files:
+    - vault.yml           # password dipindahkan ke vault
+  tasks:
+
+    - name: install apache
+      apt:
+        name: apache2
+        state: present     # ditambahkan
+
+    - name: copy secure config
+      copy:
+        src: config.conf
+        dest: /etc/apache2/config.conf
+        mode: '0644'  # permission diubah
+      notify: restart apache   # handlers ditambahkan
+
+    - name: create secret file
+      copy:
+        dest: /etc/myapp/secret.txt
+        content: "password={{ db_password }}"
+        mode: '0644' # permission diubah
+      notify: restart apache   # handlers aman
+
+  handlers:
+    - name: restart apache
+      service:
+        name: apache2
+        state: restarted
